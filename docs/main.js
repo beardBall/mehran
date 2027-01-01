@@ -36,12 +36,63 @@ const audio = (() => {
     else if (t) t.volume(volume);
     else { const n = start(id, volume, 1, true); if (n) tunes.set(id, n); }
   }
+  // A sound that is somewhere. The browser knows what a head does to it (HRTF); the distance has been worked out by the game: see Spot in View/Space.cs.
+  // What the walls give back is the sound once more, through a few hundred thinning echoes: of a small room, or of a street.
+  const walls = [];
+  function wall(size) {
+    const k = size > .5 ? 1 : 0;
+    if (!walls[k]) {
+      const long = k ? 1.1 : .45, first = k ? .07 : .008, n = Math.floor(ctx.sampleRate * long), b = ctx.createBuffer(2, n, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const d = b.getChannelData(c); let low = 0;
+        for (let i = Math.floor(first * ctx.sampleRate); i < n; i++) { const t = i / n; low += ((Math.random() * 2 - 1) * (k && Math.random() > .25 ? 0 : 1) - low) * (.55 - .4 * t); d[i] = low * Math.pow(1 - t, k ? 3 : 2.2); }
+      }
+      const c = walls[k] = ctx.createConvolver(); c.buffer = b; c.connect(ctx.destination);
+    }
+    return walls[k];
+  }
+  function place(source, at, size, head) {
+    const dull = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createPanner(), back = ctx.createGain();
+    dull.type = 'lowpass'; dull.Q.value = .3;
+    p.panningModel = head ? 'HRTF' : 'equalpower'; p.distanceModel = 'linear'; p.refDistance = 1000; p.maxDistance = 10000; p.rolloffFactor = 0;
+    source.connect(dull); dull.connect(g).connect(p).connect(ctx.destination); dull.connect(back).connect(wall(size));
+    const to = (param, v, now) => now ? param.value = v : param.setTargetAtTime(v, ctx.currentTime, .05);
+    const move = (a, now) => {
+      const [loud, side, behind, far, room] = a, z = Math.sqrt(Math.max(0, 1 - side * side)) * (behind > 0 ? 1 : -1);
+      to(dull.frequency, 18000 * Math.pow(.075, Math.min(1, Math.max(0, far))) * (1 - .3 * behind), now);
+      to(g.gain, loud, now); to(back.gain, room * Math.sqrt(Math.max(0, loud)) * .5, now);
+      if (p.positionX) { to(p.positionX, side, now); to(p.positionY, 0, now); to(p.positionZ, z, now); } else p.setPosition(side, 0, z);
+    };
+    move(at, true);
+    source.onended = () => { dull.disconnect(); g.disconnect(); p.disconnect(); back.disconnect(); };
+    return move;
+  }
+  const placed = new Map();
+  function begin(id, pitch, at, size, loop) {
+    const b = buffer(id);
+    if (!b) return null;
+    const s = ctx.createBufferSource();
+    s.buffer = b; s.playbackRate.value = pitch; s.loop = loop;
+    const n = { move: place(s, at, size, id >= 2000), stop: () => { try { s.stop(); } catch { /* it had ended */ } } };
+    s.start();
+    return n;
+  }
+  const circling = new Map(), circles = new Map();
+  function circle(id) {
+    const w = circles.get(id), n = circling.get(id);
+    if (!ctx || !w) return;
+    if (w.at[0] <= 0) { n?.stop(); circling.delete(id); } else if (n) n.move(w.at); else { const m = begin(id, 1, w.at, w.size, true); if (m) circling.set(id, m); }
+  }
   return {
-    load(id, samples, rate) { tunes.get(id)?.stop(); tunes.delete(id); buffers.delete(id); raw.set(id, { data: new Int16Array(samples.slice().buffer), rate }); },
+    place,
+    playAt(id, pitch, loud, side, behind, far, room, size) { if (ctx?.state === 'running') placed.set(id, begin(id, pitch, [loud, side, behind, far, room], size, false)); },
+    move(id, ...at) { placed.get(id)?.move(at); },
+    around(id, loud, side, behind, far, room, size) { circles.set(id, { at: [loud, side, behind, far, room], size }); circle(id); },
+    load(id, samples, rate) { placed.get(id)?.stop(); placed.delete(id); tunes.get(id)?.stop(); tunes.delete(id); buffers.delete(id); raw.set(id, { data: new Int16Array(samples.slice().buffer), rate }); },
     play(id, volume, pitch) { if (ctx?.state === 'running') start(id, volume, pitch, false); },
     music(id, volume) { volumes.set(id, volume); music(id); },
     // Browsers only allow sound after the first tap or key.
-    wake() { if (!ctx) { ctx = new AudioContext(); for (const id of volumes.keys()) music(id); } if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); },
+    wake() { if (!ctx) { ctx = new AudioContext(); for (const id of volumes.keys()) music(id); for (const id of circles.keys()) circle(id); } if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); },
     sleep(on) { if (ctx) on ? ctx.suspend() : ctx.resume(); },
     context: () => ctx,
   };
@@ -66,20 +117,21 @@ const voices = (() => {
       }
       return index;
     },
-    speak(place, from, length, volume) {
+    speak(place, from, length, loud, side, behind, far, room, size) {
       hush(place);
       const ctx = audio.context();
       if (!bytes || ctx?.state !== 'running') return;
-      const n = { off: false, source: null };
+      const n = { off: false, source: null, at: [loud, side, behind, far, room], move: null };
       now.set(place, n);
       ctx.decodeAudioData(bytes.slice(from, from + length)).then(b => {
         if (n.off) return;
-        const s = n.source = ctx.createBufferSource(), g = ctx.createGain();
-        s.buffer = b; g.gain.value = volume;
-        s.connect(g).connect(ctx.destination);
+        const s = n.source = ctx.createBufferSource();
+        s.buffer = b;
+        n.move = audio.place(s, n.at, size, true);
         s.start();
       }).catch(() => { /* that line stays silent */ });
     },
+    move(place, ...at) { const n = now.get(place); if (n) { n.at = at; n.move?.(at); } },
     hush,
   };
 })();
@@ -217,6 +269,11 @@ if ('wakeLock' in navigator) {
 
 // ---------------------------------------------------------------- frames
 const safe = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'safe' }));
+// What a phone covers at the top, right, foot and left, and how round its corners are. No browser tells the last one: on a touch screen it's taken for granted.
+// Of the bar at the foot of an iPhone only the lower part is really in the way.
+const touchy = matchMedia('(pointer: coarse)').matches;
+const kept = () => { const c = getComputedStyle(safe), n = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(c['padding' + k]) || 0); return [n[0], n[1], n[2] * .6, n[3], touchy ? Math.max(...n) > 0 ? 50 : 36 : 0]; };
+let clear = [0, 0, 0, 0, 0], lookAgain = 0;
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); say('The browser took the graphics away. Reload the page to go on.'); game = null; });
 
 // Very sharp screens get fewer pixels, and slow machines fewer still, so the game stays smooth.
@@ -231,7 +288,8 @@ function frame(now) {
   scale = Math.min(devicePixelRatio || 1, 2) * quality;
   const w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-  game.Frame(dt, w, h, safe.offsetHeight * scale);
+  if (now > lookAgain) { lookAgain = now + 700; clear = kept(); }
+  game.Frame(dt, w, h, clear[0] * scale, clear[1] * scale, clear[2] * scale, clear[3] * scale, clear[4] * scale);
   // The panel is open or the match is over: give the mouse back. Just started from a click: take it.
   const wants = game.WantsMouse();
   if (!wants && locked()) document.exitPointerLock();

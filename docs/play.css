@@ -11,7 +11,7 @@ canvas { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block
 }
 #loading strong { font-size: 2.4rem; color: #f4c542; }
 #loading.gone { display: none; }
-#safe { position: fixed; top: 0; height: env(safe-area-inset-top); width: 0; }
+#safe { position: fixed; top: 0; left: 0; width: 0; height: 0; visibility: hidden; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
 #choose { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: .9rem; align-items: center; justify-content: center; text-align: center; padding: 1.2rem; background: #241a14; color: #fff6e0; font: 1.1rem system-ui, sans-serif; }
 #choose[hidden] { display: none; }
 #choose strong { font-size: 2.4rem; color: #f4c542; }
