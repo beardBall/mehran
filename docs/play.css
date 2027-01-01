@@ -1,0 +1,21 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #241a14; overscroll-behavior: none; }
+canvas { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
+/* Started from the Home Screen: an iPhone says the page ends above the bar at the foot, though it doesn't. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
+  canvas { height: min(100lvh, calc(100dvh + env(safe-area-inset-top, 0px))); }
+}
+#loading {
+  position: fixed; inset: 0; display: flex; flex-direction: column; gap: .5rem; align-items: center; justify-content: center; text-align: center;
+  padding: 1rem; background: #241a14; color: #fff6e0; font: 600 1.05rem system-ui, sans-serif;
+}
+#loading strong { font-size: 2.4rem; color: #f4c542; }
+#loading.gone { display: none; }
+#safe { position: fixed; top: 0; height: env(safe-area-inset-top); width: 0; }
+#choose { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: .9rem; align-items: center; justify-content: center; text-align: center; padding: 1.2rem; background: #241a14; color: #fff6e0; font: 1.1rem system-ui, sans-serif; }
+#choose[hidden] { display: none; }
+#choose strong { font-size: 2.4rem; color: #f4c542; }
+#choose p { margin: 0 0 .4rem; max-width: 22rem; line-height: 1.45; }
+#choose a, #choose button { box-sizing: border-box; width: min(18rem, 86vw); padding: .95rem 1rem; border-radius: 4px; font: 700 1.1rem system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+#choose .first { background: #f4b73c; color: #17142b; border: 0; }
+#choose button { background: none; color: #fff6e0; border: 2px solid #f4b73c88; }

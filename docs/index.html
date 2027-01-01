@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#241a14">
+  <!-- From the Home Screen the game has the whole screen, also on an iPhone, where a page in Safari can't take it. -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mehran">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <title>Mehran · play in your browser</title>
+  <link rel="icon" href="icon.png" type="image/png">
+  <link rel="stylesheet" href="play.css">
+</head>
+<body>
+  <canvas id="game" aria-label="Mehran, a 3D game in old Sindh. W A S D to walk, the mouse to look and shoot, E to talk, lift and ride, Space to jump, Shift to run, Esc for the menu. On a touch screen: left thumb walks, right thumb looks."></canvas>
+  <div id="loading" role="status">
+    <strong lang="sd" dir="rtl">مهراڻ</strong>
+    <span id="loading-text">Loading…</span>
+  </div>
+  <!-- Android only, and only once: the app is the better way to play there (main.js). -->
+  <div id="choose" hidden>
+    <strong lang="sd" dir="rtl">مهراڻ</strong>
+    <p>On Android the app runs much more smoothly than the browser.</p>
+    <a class="first" href="https://rochiboro.com/games/mehran/#download">Get the app</a>
+    <button type="button">Play here anyway</button>
+  </div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

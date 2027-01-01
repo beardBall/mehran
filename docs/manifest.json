@@ -1,0 +1,16 @@
+{
+  "name": "Mehran",
+  "short_name": "Mehran",
+  "description": "An open world in old Sindh",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#241a14",
+  "theme_color": "#241a14",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
